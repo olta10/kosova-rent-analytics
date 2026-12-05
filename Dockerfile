@@ -13,7 +13,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # Driver-i JDBC që Spark-u të shkruajë/lexojë drejtpërdrejt nga PostgreSQL
-ADD --chmod=644 https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar /opt/jars/
+# (folderi krijohet veç me leje 755; --chmod vlen vetëm për skedarin)
+RUN mkdir -p /opt/jars
+ADD --chmod=644 https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar /opt/jars/postgresql-42.7.4.jar
 
 WORKDIR /app
 COPY requirements.txt .

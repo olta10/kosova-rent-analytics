@@ -91,7 +91,10 @@ def main() -> None:
             msgs = consumer.consume(num_messages=100, timeout=1.0)
             for msg in msgs:
                 if msg.error():
-                    if msg.error().code() != KafkaError._PARTITION_EOF:
+                    code = msg.error().code()
+                    if code == KafkaError.UNKNOWN_TOPIC_OR_PART:
+                        log.warning("Topic-u ende nuk ekziston; krijohet kur producer-i dërgon mesazhin e parë")
+                    elif code != KafkaError._PARTITION_EOF:
                         log.error("Gabim nga Kafka: %s", msg.error())
                     continue
                 with session_scope() as s:
