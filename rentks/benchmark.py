@@ -70,29 +70,35 @@ def bench_index(runs: int) -> dict:
 
 
 def bench_cache(runs: int) -> dict:
-    from fastapi.testclient import TestClient
+    """Mat handler-in e /stats/cities (SQL + cache) direkt, pa shtresën HTTP.
+
+    Kështu benchmark-u nuk varet nga paketat e testimit (httpx) dhe mat vetëm
+    pjesën që ndikohet nga cache-i.
+    """
+    from fastapi import Response
 
     from rentks.api.deps import stats_cache
-    from rentks.api.main import app
-    from rentks.security import create_access_token
+    from rentks.api.main import stats_cities
+    from rentks.db import get_sessionmaker
 
-    headers = {"Authorization": f"Bearer {create_access_token('benchmark', 'viewer')}"}
-    # përdorues virtual vetëm për matje: krijohet nëse mungon
-    from rentks.models import User
-    from rentks.security import hash_password
-    with session_scope() as s:
-        if s.scalar(select(User).where(User.username == "benchmark")) is None:
-            s.add(User(username="benchmark", password_hash=hash_password(datetime.now().isoformat()), role="viewer"))
+    db = get_sessionmaker()()
 
-    with TestClient(app) as client:
-        def miss():
-            stats_cache.clear()
-            assert client.get("/stats/cities", headers=headers).headers["X-Cache"] == "MISS"
+    def call() -> str:
+        response = Response()
+        stats_cities(response=response, date_from=None, date_to=None, _=None, db=db)
+        return response.headers["X-Cache"]
 
-        def hit():
-            assert client.get("/stats/cities", headers=headers).headers["X-Cache"] == "HIT"
+    def miss():
+        stats_cache.clear()
+        assert call() == "MISS"
 
+    def hit():
+        assert call() == "HIT"
+
+    try:
         return {"no_cache": _timings(miss, runs), "cache_hit": _timings(hit, runs)}
+    finally:
+        db.close()
 
 
 def main(runs: int = 30) -> dict:

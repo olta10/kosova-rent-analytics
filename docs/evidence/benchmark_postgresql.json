@@ -1,0 +1,89 @@
+{
+  "measured_at": "2026-12-05T16:25:28",
+  "database": "postgresql",
+  "machine": "Linux 7.0.14-linuxkit / Python 3.12.16",
+  "index_query": {
+    "with_index": {
+      "runs": 30,
+      "median_ms": 1.265,
+      "p95_ms": 1.776,
+      "min_ms": 1.117,
+      "plan": [
+        "GroupAggregate  (cost=34.65..34.88 rows=10 width=154) (actual time=0.918..1.022 rows=11 loops=1)",
+        "  Group Key: n.name",
+        "  ->  Sort  (cost=34.65..34.68 rows=10 width=146) (actual time=0.902..0.932 rows=1115 loops=1)",
+        "        Sort Key: n.name",
+        "        Sort Method: quicksort  Memory: 97kB",
+        "        ->  Nested Loop  (cost=4.60..34.49 rows=10 width=146) (actual time=0.027..0.642 rows=1115 loops=1)",
+        "              ->  Nested Loop  (cost=4.31..17.69 rows=2 width=142) (actual time=0.013..0.016 rows=11 loops=1)",
+        "                    ->  Index Scan using cities_name_key on cities c  (cost=0.15..8.17 rows=1 width=4) (actual time=0.008..0.009 rows=1 loops=1)",
+        "                          Index Cond: ((name)::text = 'Prishtinë'::text)",
+        "                    ->  Bitmap Heap Scan on neighborhoods n  (cost=4.16..9.50 rows=2 width=146) (actual time=0.003..0.005 rows=11 loops=1)",
+        "                          Recheck Cond: (city_id = c.id)",
+        "                          Heap Blocks: exact=1",
+        "                          ->  Bitmap Index Scan on uq_neighborhood_city_name  (cost=0.00..4.16 rows=2 width=0) (actual time=0.001..0.001 rows=11 loops=1)",
+        "                                Index Cond: (city_id = c.id)",
+        "              ->  Index Scan using ix_listings_neighborhood_date on listings l  (cost=0.29..7.63 rows=77 width=12) (actual time=0.004..0.051 rows=101 loops=11)",
+        "                    Index Cond: ((neighborhood_id = n.id) AND (published_date >= '2025-12-05'::date))",
+        "                    Filter: (rooms = '2'::smallint)",
+        "                    Rows Removed by Filter: 166",
+        "Planning Time: 0.179 ms",
+        "Execution Time: 1.123 ms"
+      ]
+    },
+    "without_index": {
+      "runs": 30,
+      "median_ms": 1.531,
+      "p95_ms": 1.989,
+      "min_ms": 1.317,
+      "plan": [
+        "GroupAggregate  (cost=468.91..469.13 rows=10 width=154) (actual time=1.107..1.202 rows=11 loops=1)",
+        "  Group Key: n.name",
+        "  ->  Sort  (cost=468.91..468.93 rows=10 width=146) (actual time=1.093..1.123 rows=1115 loops=1)",
+        "        Sort Key: n.name",
+        "        Sort Method: quicksort  Memory: 97kB",
+        "        ->  Hash Join  (cost=104.53..468.74 rows=10 width=146) (actual time=0.169..0.887 rows=1115 loops=1)",
+        "              Hash Cond: (l.neighborhood_id = n.id)",
+        "              ->  Bitmap Heap Scan on listings l  (cost=86.82..441.64 rows=2473 width=12) (actual time=0.143..0.644 rows=2488 loops=1)",
+        "                    Recheck Cond: (published_date >= '2025-12-05'::date)",
+        "                    Filter: (rooms = '2'::smallint)",
+        "                    Rows Removed by Filter: 4152",
+        "                    Heap Blocks: exact=255",
+        "                    ->  Bitmap Index Scan on ix_listings_published_date  (cost=0.00..86.20 rows=6655 width=0) (actual time=0.122..0.122 rows=6640 loops=1)",
+        "                          Index Cond: (published_date >= '2025-12-05'::date)",
+        "              ->  Hash  (cost=17.69..17.69 rows=2 width=142) (actual time=0.018..0.018 rows=11 loops=1)",
+        "                    Buckets: 1024  Batches: 1  Memory Usage: 9kB",
+        "                    ->  Nested Loop  (cost=4.31..17.69 rows=2 width=142) (actual time=0.012..0.014 rows=11 loops=1)",
+        "                          ->  Index Scan using cities_name_key on cities c  (cost=0.15..8.17 rows=1 width=4) (actual time=0.008..0.008 rows=1 loops=1)",
+        "                                Index Cond: ((name)::text = 'Prishtinë'::text)",
+        "                          ->  Bitmap Heap Scan on neighborhoods n  (cost=4.16..9.50 rows=2 width=146) (actual time=0.003..0.004 rows=11 loops=1)",
+        "                                Recheck Cond: (city_id = c.id)",
+        "                                Heap Blocks: exact=1",
+        "                                ->  Bitmap Index Scan on uq_neighborhood_city_name  (cost=0.00..4.16 rows=2 width=0) (actual time=0.001..0.001 rows=11 loops=1)",
+        "                                      Index Cond: (city_id = c.id)",
+        "Planning Time: 0.143 ms",
+        "Execution Time: 1.279 ms"
+      ]
+    },
+    "rows_in_listings": 19085
+  },
+  "api_cache": {
+    "no_cache": {
+      "runs": 30,
+      "median_ms": 6.645,
+      "p95_ms": 9.511,
+      "min_ms": 5.951
+    },
+    "cache_hit": {
+      "runs": 30,
+      "median_ms": 0.003,
+      "p95_ms": 0.004,
+      "min_ms": 0.003
+    }
+  },
+  "last_spark_etl": {
+    "duration_ms": 14523,
+    "rows_read": 20602,
+    "rows_per_second": 1419
+  }
+}

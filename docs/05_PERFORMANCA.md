@@ -1,23 +1,38 @@
 # 5. Performanca, shkallëzueshmëria dhe besueshmëria (PDF 2.7)
 
-Të gjitha numrat më poshtë janë **matje reale** të marra me `python -m rentks.cli benchmark --runs 50`.
-Dalja e plotë gjendet te `docs/evidence/benchmark_sqlite.json` dhe `docs/evidence/benchmark_output.txt`.
-Mjedisi: Windows 11, Python 3.13, SQLite, 19 051 shpallje, 05.12.2026.
-Në kompjuterin tënd numrat do të ndryshojnë. **Ri-ekzekutoje benchmark-un para mbrojtjes** dhe përdor numrat e tu.
-CI-ja e ekzekuton të njëjtin benchmark mbi PostgreSQL (artefakti `benchmark-postgres`).
+Të gjitha numrat më poshtë janë **matje reale** të marra me `python -m rentks.cli benchmark`, më 05.12.2026, në dy mjedise:
+
+| Mjedisi | DB | Shpallje | Raporti |
+|---|---|---|---|
+| Windows 11, Python 3.13 (lokal), 50 matje | SQLite | 19 051 | `docs/evidence/benchmark_sqlite.json` |
+| Docker Desktop, Python 3.12 (kontejneri `api`), 30 matje | PostgreSQL 16 | 19 085 | `docs/evidence/benchmark_postgresql.json` |
+
+Në kompjuterin tënd numrat do të ndryshojnë. **Ri-ekzekutoje benchmark-un para mbrojtjes** dhe përdor numrat e tu:
+`docker compose exec api python -m rentks.cli benchmark`. CI-ja e ekzekuton të njëjtin benchmark mbi PostgreSQL
+(artefakti `benchmark-postgres`).
 
 ## 5.1 Optimizimi 1: indeksi i përbërë
 
 Pyetja përfaqësuese (statistikat e lagjeve në dashboard): çmimi mesatar sipas lagjes në Prishtinë,
 12 muajt e fundit, banesa me 2 dhoma.
 
-| Varianti | Mediana | p95 | Plani i ekzekutimit |
+| DB | Me `ix_listings_neighborhood_date` | Pa të | Përmirësimi |
 |---|---|---|---|
-| Me `ix_listings_neighborhood_date` | **0.82 ms** | 1.59 ms | `SEARCH l USING INDEX ix_listings_neighborhood_date (neighborhood_id=? AND published_date>?)` |
-| Pa të | 14.89 ms | 15.71 ms | `SEARCH l USING INDEX ix_listings_published_date (published_date>?)` |
+| SQLite | **0.83 ms** (p95 1.09) | 15.54 ms (p95 18.09) | ~19× |
+| PostgreSQL | **1.27 ms** (p95 1.78) | 1.53 ms (p95 1.99) | ~1.2× |
 
-Indeksi i përbërë e bën pyetjen **~18× më të shpejtë**. Pa të, DB-ja duhet të lexojë të gjitha shpalljet
-e vitit të fundit dhe t'i filtrojë sipas lagjes. Me të, shkon drejt e te lagjet e qytetit.
+Planet e ekzekutimit (`EXPLAIN QUERY PLAN` / `EXPLAIN ANALYZE`):
+
+- **SQLite me indeks:** `SEARCH l USING INDEX ix_listings_neighborhood_date (neighborhood_id=? AND published_date>?)`.
+  **Pa të:** `SEARCH l USING INDEX ix_listings_published_date (published_date>?)`, pra lexon të gjitha shpalljet e vitit
+  dhe filtron lagjen më pas.
+- **PostgreSQL me indeks:** `Nested Loop` → `Index Scan using ix_listings_neighborhood_date`, që lexon **1 115** rreshta.
+  **Pa të:** `Bitmap Index Scan on ix_listings_published_date` → `Hash Join`, që lexon **2 488** rreshta.
+
+Interpretimi: në të dyja DB-të, indeksi i përbërë e përgjysmon numrin e rreshtave të lexuar.
+SQLite përfiton shumë, sepse ka vetëm *nested loop*. PostgreSQL e kompenson mungesën e indeksit me *hash join*,
+prandaj me 19 mijë rreshta fitimi është i vogël. Numri i rreshtave pa indeks rritet në mënyrë lineare me të dhënat,
+kurse me indeks rritet vetëm sa shpalljet e lagjeve të kërkuara. Kështu, fitimi bëhet më i madh sa më shumë të rritet tabela.
 
 ## 5.2 Optimizimi 2: cache për statistikat
 
@@ -25,10 +40,14 @@ e vitit të fundit dhe t'i filtrojë sipas lagjes. Me të, shkon drejt e te lagj
 dhe cache-i pastrohet automatikisht pas çdo krijimi, ndryshimi ose fshirjeje. Header-i `X-Cache: HIT/MISS` e bën
 efektin të dukshëm edhe në Swagger.
 
-| Varianti | Mediana (në proces, përfshirë HTTP + JWT) |
-|---|---|
-| Pa cache (MISS) | 12.84 ms |
-| Me cache (HIT) | **2.66 ms** (~4.8× më shpejt) |
+Matja bëhet mbi handler-in e endpoint-it (pyetja SQL + cache), pa shtresën HTTP:
+
+| DB | Pa cache (MISS) | Me cache (HIT) |
+|---|---|---|
+| SQLite | 8.93 ms | **0.003 ms** |
+| PostgreSQL | 6.65 ms | **0.003 ms** |
+
+Me cache, pyetja SQL eliminohet plotësisht. Koha që mbetet për klientin është vetëm ajo e HTTP-së dhe e verifikimit të JWT-së.
 
 ## 5.3 Optimizimi 3: ngarkimi në grup (ELT)
 
@@ -39,8 +58,9 @@ partition-et), pastaj një `INSERT … SELECT … WHERE NOT EXISTS` i vetëm bë
 
 | Operacioni | Rreshta | Kohëzgjatja | Burimi |
 |---|---|---|---|
-| Spark batch ETL (ekzekutimi i parë) | 20 602 → 19 051 të futura | 36.7 s | `etl_runs` |
-| Spark batch ETL (ri-ekzekutim, 0 të reja) | 20 602 | 36.8 s | `etl_runs` |
+| Spark batch ETL lokal (Windows, SQLite) | 20 602 → 19 051 të futura | 36.7 s | `etl_runs` |
+| Spark batch ETL në Docker (JDBC → PostgreSQL) | 20 602 → 19 051 të futura | 14.5 s | `etl_runs` |
+| Spark batch ETL lokal, ri-ekzekutim (0 të reja) | 20 602 | 36.8 s | `etl_runs` |
 | Trajnimi ML (RF regresion + klasifikim + KMeans) | 19 051 | ~12 s | `time python -m rentks.cli train` |
 
 ## 5.5 Pengesat e identifikuara

@@ -52,7 +52,7 @@ pse commit i offset-it pas DB-së (at-least-once + UNIQUE = effectively-once).
 6. Modeli i të dhënave: ERD, normalizimi, kufizimet
 7. Procesimi me Spark: rregullat e pastrimit, numrat 20 602 → 19 051
 8. Siguria: tabela e rreziqeve
-9. Performanca: indeksi 18×, cache 4.8×
+9. Performanca: indeksi (SQLite ~19×, PostgreSQL 1 115 kundrejt 2 488 rreshta të lexuar), cache (SQL eliminohet)
 10. ML: R² 0.93, MAE 52 € kundrejt 77 €, saktësia 86%, segmentet
 11. Testimi: 69 teste, gabimet G1–G7 dhe trajtimi
 12. Kufizimet dhe hapat e ardhshëm (të dhëna reale, TLS, Redis, klaster Spark)
