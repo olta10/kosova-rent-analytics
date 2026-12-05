@@ -1,0 +1,18 @@
+[project]
+name = "rentks"
+version = "1.0.0"
+description = "Kosova Rent Analytics - sistem për procesimin e të dhënave të qirave"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]  # Depends() në argumente është modeli standard i FastAPI

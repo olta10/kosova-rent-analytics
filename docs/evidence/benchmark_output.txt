@@ -1,0 +1,7 @@
+DB: sqlite  | rreshta në listings: 19051
+Pyetja me indeks:    mediana 0.823 ms  (p95 1.588)
+Pyetja pa indeks:    mediana 14.89 ms  (p95 15.711)
+API pa cache (MISS): mediana 12.844 ms
+API me cache (HIT):  mediana 2.663 ms
+Spark ETL i fundit:  {'duration_ms': 36769, 'rows_read': 20602, 'rows_per_second': 560}
+Raporti: docs\evidence\benchmark_sqlite.json

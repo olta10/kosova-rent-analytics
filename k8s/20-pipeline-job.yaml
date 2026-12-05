@@ -1,0 +1,39 @@
+# Pipeline-i batch si Job: initContainers ekzekutohen me radhë (init -> Spark ETL), pastaj trajnimi ML.
+# Ri-ekzekutimi:  kubectl -n rentks delete job pipeline ; kubectl apply -f k8s/20-pipeline-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pipeline
+  namespace: rentks
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: OnFailure
+      securityContext: {fsGroup: 1000}
+      initContainers:
+        - name: init-db
+          image: rentks:latest
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "python -m rentks.cli init-db && (test -f data/raw/listings.csv || python -m rentks.cli generate-data --rows 20000)"]
+          envFrom: [{configMapRef: {name: rentks-config}}, {secretRef: {name: rentks-secrets}}]
+          volumeMounts: [{name: data, mountPath: /app/data}]
+        - name: spark-etl
+          image: rentks:latest
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "rentks.etl.spark_batch"]
+          envFrom: [{configMapRef: {name: rentks-config}}, {secretRef: {name: rentks-secrets}}]
+          resources:
+            requests: {cpu: 500m, memory: 1Gi}
+            limits: {cpu: "2", memory: 2Gi}
+          volumeMounts: [{name: data, mountPath: /app/data}]
+      containers:
+        - name: train
+          image: rentks:latest
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "rentks.ml.models"]
+          envFrom: [{configMapRef: {name: rentks-config}}, {secretRef: {name: rentks-secrets}}]
+          volumeMounts: [{name: models, mountPath: /app/models}]
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: rentks-data}}
+        - {name: models, persistentVolumeClaim: {claimName: rentks-models}}

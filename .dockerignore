@@ -1,0 +1,14 @@
+.git
+.github
+.venv
+.env
+**/__pycache__
+.pytest_cache
+.ruff_cache
+data
+models
+docs
+tests
+k8s
+apartamente_rent_KS
+*.db

@@ -1,0 +1,20 @@
+# Sekretet - mos i publiko kurrë
+.env
+
+# Mjedisi dhe cache
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.idea/
+.vscode/
+
+# Të dhënat dhe artefaktet e gjeneruara (riprodhohen me komanda)
+data/
+models/
+*.db
+*.db-journal
+
+# Versioni i vjetër i projektit (vetëm për referencë lokale; përmban .env)
+apartamente_rent_KS/

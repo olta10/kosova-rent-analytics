@@ -1,0 +1,81 @@
+{
+  "regression": {
+    "mae_eur": 51.96,
+    "rmse_eur": 72.36,
+    "mape_pct": 9.15,
+    "r2": 0.9343,
+    "baseline_mae_eur": 77.32,
+    "test_rows": 3811,
+    "top_features": [
+      {
+        "feature": "num__area_m2",
+        "importance": 0.5324
+      },
+      {
+        "feature": "cat__city_Prishtinë",
+        "importance": 0.3315
+      },
+      {
+        "feature": "num__months_since_start",
+        "importance": 0.0301
+      },
+      {
+        "feature": "cat__neighborhood_Qendër",
+        "importance": 0.0195
+      },
+      {
+        "feature": "num__furnished",
+        "importance": 0.0135
+      },
+      {
+        "feature": "cat__city_Prizren",
+        "importance": 0.0121
+      },
+      {
+        "feature": "num__floor",
+        "importance": 0.0101
+      },
+      {
+        "feature": "cat__neighborhood_Arbëri",
+        "importance": 0.0097
+      }
+    ]
+  },
+  "classification": {
+    "accuracy": 0.8636,
+    "f1_macro": 0.8635,
+    "labels": [
+      "e lirë",
+      "mesatare",
+      "e shtrenjtë"
+    ],
+    "confusion_matrix": [
+      [
+        1156,
+        126,
+        0
+      ],
+      [
+        125,
+        1010,
+        133
+      ],
+      [
+        0,
+        136,
+        1125
+      ]
+    ],
+    "thresholds_eur": [
+      420.0,
+      645.0
+    ]
+  },
+  "clustering": {
+    "clusters": 4,
+    "neighborhoods": 32,
+    "silhouette": 0.328
+  },
+  "rows": 19051,
+  "trained_at": "2026-12-05T16:45:40"
+}

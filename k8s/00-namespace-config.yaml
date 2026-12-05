@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rentks
+---
+# Konfigurimi jo-sekret. Sekretet krijohen me k8s/create-secret.ps1 (nga .env), nuk ruhen në Git.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rentks-config
+  namespace: rentks
+data:
+  KAFKA_BOOTSTRAP: kafka:9092
+  SPARK_JARS: /opt/jars/postgresql-42.7.4.jar
+  MODEL_DIR: /app/models
+  RAW_DATA_DIR: /app/data/raw
+  API_BASE_URL: http://api:8000
+  ADMIN_USERNAME: admin
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rentks-data
+  namespace: rentks
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rentks-models
+  namespace: rentks
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 512Mi}}

@@ -1,0 +1,49 @@
+{
+  "measured_at": "2026-12-05T16:45:41",
+  "database": "sqlite",
+  "machine": "Windows 11 / Python 3.13.7",
+  "index_query": {
+    "with_index": {
+      "runs": 50,
+      "median_ms": 0.823,
+      "p95_ms": 1.588,
+      "min_ms": 0.699,
+      "plan": [
+        "SEARCH c USING COVERING INDEX sqlite_autoindex_cities_1 (name=?)",
+        "SEARCH n USING COVERING INDEX sqlite_autoindex_neighborhoods_1 (city_id=?)",
+        "SEARCH l USING INDEX ix_listings_neighborhood_date (neighborhood_id=? AND published_date>?)"
+      ]
+    },
+    "without_index": {
+      "runs": 50,
+      "median_ms": 14.89,
+      "p95_ms": 15.711,
+      "min_ms": 14.069,
+      "plan": [
+        "SEARCH c USING COVERING INDEX sqlite_autoindex_cities_1 (name=?)",
+        "SEARCH n USING COVERING INDEX sqlite_autoindex_neighborhoods_1 (city_id=?)",
+        "SEARCH l USING INDEX ix_listings_published_date (published_date>?)"
+      ]
+    },
+    "rows_in_listings": 19051
+  },
+  "api_cache": {
+    "no_cache": {
+      "runs": 50,
+      "median_ms": 12.844,
+      "p95_ms": 14.549,
+      "min_ms": 11.679
+    },
+    "cache_hit": {
+      "runs": 50,
+      "median_ms": 2.663,
+      "p95_ms": 3.361,
+      "min_ms": 2.275
+    }
+  },
+  "last_spark_etl": {
+    "duration_ms": 36769,
+    "rows_read": 20602,
+    "rows_per_second": 560
+  }
+}
